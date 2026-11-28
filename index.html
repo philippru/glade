@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glade · Lichtung – daily logic puzzle</title>
-<meta name="description" content="A new logic puzzle every day: place hedges so every cell is lit by exactly one lantern. Ein neues Logikrätsel jeden Tag.">
+<title>Gloriette – daily puzzle from Vienna</title>
+<meta name="description" content="A daily logic puzzle from Vienna: place hedges so every cell is lit by exactly one lantern. Ein tägliches Logikrätsel aus Wien.">
 <link rel="canonical" href="https://philippru.github.io/glade/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://philippru.github.io/glade/">
-<meta property="og:title" content="Glade – a new logic puzzle every day">
+<meta property="og:title" content="Gloriette – a daily logic puzzle from Vienna">
 <meta property="og:description" content="Place hedges so every cell is lit by exactly one lantern. One solution, no guessing. Can you beat my time?">
 <meta property="og:image" content="https://philippru.github.io/glade/og.png">
 <meta property="og:image:width" content="1200">
@@ -83,6 +83,7 @@ button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
 .card p{color:var(--mute);margin:6px 0 16px}
 .card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .btn.primary{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:600}
+.foot a{color:var(--mute)}
 .foot{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
 </style>
 </head>
@@ -122,7 +123,7 @@ button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
     <ol data-h="rules"></ol>
     <p data-t="howp"></p>
   </details>
-  <p class="foot" data-t="foot"></p>
+  <p class="foot"><span data-t="foot"></span> © 2026 Philipp · <a href="https://github.com/philippru/glade">GitHub</a></p>
 </div>
 
 <div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="wint">
@@ -262,29 +263,29 @@ const EPOCH=Date.UTC(2026,10,28);
 const store={get(k){try{return JSON.parse(localStorage.getItem('lichtung:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('lichtung:'+k,JSON.stringify(v))}catch(e){}}};
 
 const T={
-de:{name:'Licht<span>ung</span>',plain:'Lichtung',today:'Heute',easy:'Leicht 5×5',med:'Mittel 6×6',hard:'Schwer 7×7',loading:'Die Lichtung wird angelegt …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',result:'Ergebnis anzeigen',won:'Lichtung erhellt!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
+de:{name:'Glori<span>ette</span>',plain:'Gloriette',today:'Heute',easy:'Leicht 5×5',med:'Mittel 6×6',hard:'Schwer 7×7',loading:'Die Gärten werden angelegt …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',result:'Ergebnis anzeigen',won:'Alles erleuchtet!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
  rules:['Jede <b>Laterne</b> strahlt geradeaus nach oben, unten, links und rechts – bis zum Rand oder bis zu einer <b>Hecke</b>.','Die Zahl auf der Laterne sagt, wie viele Felder sie insgesamt beleuchtet.','Jedes Feld ohne Hecke muss von <b>genau einer</b> Laterne beleuchtet werden – nicht von keiner, nicht von zweien.','Laternen dürfen einander nicht anleuchten.','Hecken dürfen sich nicht seitlich berühren (über Eck ist erlaubt).'],
  howp:'Tippe ein Feld an: einmal für eine Hecke, zweimal für einen Punkt („hier bestimmt keine Hecke“), dreimal zum Leeren. Jedes Rätsel hat genau eine Lösung – ganz ohne Raten.',
- foot:'Ein neues Rätsel, erfunden für dich. Jeden Tag ein frisches Tagesrätsel.',
+ foot:'Ein tägliches Logikrätsel aus Wien.',
  solved:'Gelöst – jedes Feld leuchtet genau einmal.',adj:'Zwei Hecken berühren sich seitlich.',dbl:n=>`${n} ${n===1?'Feld ist':'Felder sind'} doppelt beleuchtet.`,dark:n=>`${n} ${n===1?'Feld liegt':'Felder liegen'} noch im Dunkeln.`,
  subD:(d,n)=>`Tagesrätsel #${d} · ${n}×${n}`,subP:n=>`Übung · ${n}×${n}`,fail:'Das hat nicht geklappt – bitte neu versuchen.',
  winD:(d,s)=>`Tagesrätsel #${d} gelöst. Serie: ${s} ${s===1?'Tag':'Tage'}.`,winP:n=>`Übungsrätsel ${n}×${n} gelöst.`,hints:h=>` Hinweise: ${h}.`,nohint:' Ohne Hinweis!',
  hintH:'Hier gehört eine Hecke hin.',hintX:'Diese Hecke war falsch – sie ist jetzt weg.',
- shareD:(d,t,h)=>`Lichtung #${d} · ${t} · ${h?h+' Hinweis'+(h>1?'e':''):'ohne Hinweis'}`,shareP:(n,t)=>`Lichtung ${n}×${n} · ${t}`,
+ shareD:(d,t,h)=>`Gloriette #${d} · ${t} · ${h?h+' Hinweis'+(h>1?'e':''):'ohne Hinweis'}`,shareP:(n,t)=>`Gloriette ${n}×${n} · ${t}`,
  cell:(r,c,l)=>`Zeile ${r}, Spalte ${c}: ${l}`,lamp:(n,r,c,l)=>`Laterne ${n}, Zeile ${r}, Spalte ${c}, beleuchtet ${l}`,L:{h:'Hecke',p:'Punkt',d:'doppelt beleuchtet',l:'beleuchtet',k:'dunkel'},other:'EN'},
-en:{name:'Gl<span>ade</span>',plain:'Glade',today:'Today',easy:'Easy 5×5',med:'Medium 6×6',hard:'Hard 7×7',loading:'Clearing the glade …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',result:'Show result',won:'Glade lit up!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
+en:{name:'Glori<span>ette</span>',plain:'Gloriette',today:'Today',easy:'Easy 5×5',med:'Medium 6×6',hard:'Hard 7×7',loading:'Laying out the gardens …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',result:'Show result',won:'All lit up!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
  rules:['Each <b>lantern</b> shines straight up, down, left and right – until it reaches the edge or a <b>hedge</b>.','The number on a lantern is how many cells it lights in total.','Every cell without a hedge must be lit by <b>exactly one</b> lantern – not zero, not two.','Lanterns must not shine on each other.','Hedges may not touch side by side (corners are fine).'],
  howp:'Tap a cell once for a hedge, twice for a dot (“definitely no hedge here”), three times to clear it. Every puzzle has exactly one solution – no guessing needed.',
- foot:'A brand-new puzzle, made for you. A fresh daily puzzle every day.',
+ foot:'A daily logic puzzle from Vienna.',
  solved:'Solved – every cell is lit exactly once.',adj:'Two hedges are touching side by side.',dbl:n=>`${n} ${n===1?'cell is':'cells are'} lit twice.`,dark:n=>`${n} ${n===1?'cell is':'cells are'} still in the dark.`,
  subD:(d,n)=>`Daily puzzle #${d} · ${n}×${n}`,subP:n=>`Practice · ${n}×${n}`,fail:'Something went wrong – please try again.',
  winD:(d,s)=>`Daily puzzle #${d} solved. Streak: ${s} ${s===1?'day':'days'}.`,winP:n=>`Practice puzzle ${n}×${n} solved.`,hints:h=>` Hints: ${h}.`,nohint:' No hints!',
  hintH:'A hedge belongs here.',hintX:'That hedge was wrong – it’s gone now.',
- shareD:(d,t,h)=>`Glade #${d} · ${t} · ${h?h+' hint'+(h>1?'s':''):'no hints'}`,shareP:(n,t)=>`Glade ${n}×${n} · ${t}`,
+ shareD:(d,t,h)=>`Gloriette #${d} · ${t} · ${h?h+' hint'+(h>1?'s':''):'no hints'}`,shareP:(n,t)=>`Gloriette ${n}×${n} · ${t}`,
  cell:(r,c,l)=>`Row ${r}, column ${c}: ${l}`,lamp:(n,r,c,l)=>`Lantern ${n}, row ${r}, column ${c}, lighting ${l}`,L:{h:'hedge',p:'dot',d:'lit twice',l:'lit',k:'dark'},other:'DE'}};
 let lang=store.get('lang')||((navigator.language||'en').toLowerCase().startsWith('de')?'de':'en');
 let t=T[lang];
-function applyLang(){t=T[lang];document.documentElement.lang=lang;document.title=t.plain+(lang==='de'?' – tägliches Logikrätsel':' – daily logic puzzle');$('h1').innerHTML=t.name;$('lang').textContent=t.other;
+function applyLang(){t=T[lang];document.documentElement.lang=lang;document.title=t.plain+(lang==='de'?' – Logikrätsel aus Wien':' – daily puzzle from Vienna');$('h1').innerHTML=t.name;$('lang').textContent=t.other;
   document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t]);
   document.querySelector('[data-h=rules]').innerHTML=t.rules.map(x=>`<li>${x}</li>`).join('');
   if(P)setSub();if(P)render()}
@@ -374,7 +375,9 @@ function showWin(streakN){
   $('wtime').textContent=fmt(elapsed);
   $('wtext').textContent=(mode==='daily'?t.winD(dayNo(),sk.n||1):t.winP(N))+(hintsUsed?t.hints(hintsUsed):t.nohint);
   $('share').textContent=t.share;$('win').hidden=false;$('wclose').focus()}
+function track(p){try{window.goatcounter&&window.goatcounter.count({path:p,title:p,event:true})}catch(e){}}
 function win(){
+  track(mode==='daily'?'solved-daily':'solved-'+N+'x'+N);if(hintsUsed)track('solved-with-hints');
   done=true;$('result').hidden=false;clearInterval(tick);persist();
   let streak=store.get('streak')||{last:null,n:0,best:0};
   if(mode==='daily'&&streak.last!==todayKey()){
@@ -399,7 +402,7 @@ $('hint').onclick=()=>{
   for(let i=0;i<N*N;i++)if(!lampMap.has(i)&&marks[i]===1&&!sol.has(i)){pick=i;break}
   if(pick<0){const cand=P.solution.filter(i=>marks[i]!==1);if(cand.length)pick=cand[Math.floor(Math.random()*cand.length)]}
   if(pick<0)return;
-  hist.push(marks.slice());marks[pick]=sol.has(pick)?1:2;hintsUsed++;persist();render();
+  hist.push(marks.slice());marks[pick]=sol.has(pick)?1:2;hintsUsed++;if(hintsUsed===1)track('hint-used');persist();render();
   const el=$('board').querySelector(`[data-i="${pick}"]`);if(el)el.classList.add('hint');
   $('status').textContent=sol.has(pick)?t.hintH:t.hintX;
 };
@@ -419,5 +422,6 @@ applyLang();
 startDaily();
 }
 </script>
+<script data-goatcounter="https://gloriette.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

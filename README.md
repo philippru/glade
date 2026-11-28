@@ -1,6 +1,6 @@
-# Glade · Lichtung
+# Gloriette
 
-A new logic puzzle every day. Place hedges so that every cell is lit by exactly one lantern.
+A daily logic puzzle from Vienna. Place hedges so that every cell is lit by exactly one lantern.
 
 **Play:** https://philippru.github.io/glade/
 
@@ -11,6 +11,9 @@ A new logic puzzle every day. Place hedges so that every cell is lit by exactly 
 4. Lanterns must not shine on each other.
 5. Hedges may not touch side by side (corners are fine).
 
-Puzzles are generated in the browser from the date, so everyone gets the same daily puzzle. Each has exactly one solution. Progress and streaks are stored locally in the browser.
+Puzzles are generated in the browser from the date, so everyone gets the same daily puzzle. Each has exactly one solution. Progress and streaks are stored locally in the browser. Anonymous, cookie-free visit counts via GoatCounter.
 
-Single-file app: `index.html`. Preview image: `og.png`.
+The name comes from the Gloriette above the hedge gardens of Schönbrunn Palace in Vienna.
+
+## Licence
+© 2026 Philipp. All rights reserved – see [LICENSE](LICENSE). Licensing enquiries (media, companies, print) welcome.
