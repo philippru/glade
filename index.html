@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glade · Lichtung – daily logic puzzle</title>
+<meta name="description" content="A new logic puzzle every day: place hedges so every cell is lit by exactly one lantern. Ein neues Logikrätsel jeden Tag.">
+<link rel="canonical" href="https://philippru.github.io/glade/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philippru.github.io/glade/">
+<meta property="og:title" content="Glade – a new logic puzzle every day">
+<meta property="og:description" content="Place hedges so every cell is lit by exactly one lantern. One solution, no guessing. Can you beat my time?">
+<meta property="og:image" content="https://philippru.github.io/glade/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f241d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f241d'/%3E%3Crect x='30' y='18' width='40' height='62' rx='15' fill='%23f6c255'/%3E%3Crect x='38' y='10' width='24' height='9' rx='3' fill='%23a77b2e'/%3E%3Crect x='35' y='80' width='30' height='8' rx='3' fill='%23a77b2e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, verspielt, eine Waldlichtung in der Dämmerung – ein Rätsel für fünf Minuten.
+   IDEA: ein Gartenplan bei Nacht – Laternen leuchten Pfade aus, du pflanzt Hecken, die das Licht stoppen.
+   PICTURE: das Spielbrett selbst, groß, mit gezeichneten Laternen, Hecken und Lichtstrahlen.
+   COLOUR and TYPE: tiefes Waldgrün als Grund, Laternengold als Licht, ein Signalrot für Fehler; Lexend.
+   LAYOUT: schmale Kopfzeile, Brett oben mittig, Werkzeuge darunter, Regeln aufklappbar. */
+:root{color-scheme:dark;--bg:#0f241d;--bg2:#163328;--cell:#1d4033;--ink:#eef3ea;--mute:#a9bfb2;--gold:#f6c255;--glow:#ffe3a1;--hedge:#3f8a52;--hedge2:#2a6a3c;--bad:#ff6b5b;--line:#2b5141}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1d3e31 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+h1 span{color:var(--gold)}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+.hr{display:flex;gap:8px;align-items:center}
+.lang{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:48px;cursor:pointer}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:6px 14px;white-space:nowrap}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}
+.modes button,.tools button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:600}
+button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.boardbox{position:relative;background:linear-gradient(180deg,#1a3a2e,#122b22);border:1px solid var(--line);border-radius:22px;padding:clamp(8px,2.4vw,14px);box-shadow:0 20px 50px #0007,inset 0 1px 0 #ffffff12}
+.board{display:grid;gap:clamp(3px,.8vw,5px);aspect-ratio:1;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.c{position:relative;border:0;border-radius:clamp(6px,1.6vw,10px);background:var(--cell);padding:0;cursor:pointer;overflow:hidden;color:var(--ink);font:inherit;transition:background .25s}
+.c:hover{background:#245041}
+.c.lit{background:radial-gradient(circle at 50% 50%,#6b5a2a 0%,#3d3a22 100%)}
+.c .beam{position:absolute;background:linear-gradient(90deg,transparent,var(--glow),transparent);opacity:.55;pointer-events:none}
+.c .beam.h{left:0;right:0;top:44%;height:12%;background:linear-gradient(180deg,transparent,var(--glow),transparent)}
+.c .beam.v{top:0;bottom:0;left:44%;width:12%}
+.c.dbl{background:repeating-linear-gradient(45deg,#4a3a22 0 5px,#33301f 5px 10px)}
+.c.dbl .beam{opacity:.35}
+.c.lamp{background:#2a2410;cursor:default;box-shadow:inset 0 0 0 2px #f6c25555}
+.c.lamp svg{position:absolute;inset:8%;width:84%;height:84%}
+.c .n{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(16px,5vw,26px);color:#2a1d00;padding-top:14%}
+.c.lamp.ok{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px #f6c25588}
+.c.lamp.over .n{color:#8a1d12}
+.c.hedge{background:#14301f}
+.c.hedge svg{position:absolute;inset:6%;width:88%;height:88%}
+.c.given{cursor:default}
+.c.given::after{content:"";position:absolute;right:6%;bottom:6%;width:12%;height:12%;border-radius:50%;background:#ffffff55}
+.c.adj{box-shadow:inset 0 0 0 3px var(--bad);background:#4a1f1a}
+.c .dot{position:absolute;left:50%;top:50%;width:18%;height:18%;transform:translate(-50%,-50%);border-radius:50%;background:var(--mute);opacity:.7}
+.c.lit .dot{background:var(--glow)}
+.c.hint{animation:pulse 1s ease 2}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 4px var(--glow)}}
+@media (prefers-reduced-motion:reduce){.c{transition:none}.c.hint{animation:none;box-shadow:inset 0 0 0 4px var(--glow)}}
+.status{min-height:24px;margin:12px 2px 0;color:var(--mute);font-size:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{flex:1 1 auto}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#0f241dcc;border-radius:22px;font-weight:600;color:var(--glow)}
+.loading[hidden]{display:none}
+.rules{margin-top:22px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+.rules summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;display:flex;align-items:center}
+.rules ol{padding-left:20px;margin:0 0 14px}
+.rules li{margin:6px 0}
+.rules p{color:var(--mute);font-size:15px}
+.win{position:fixed;inset:0;display:grid;place-items:center;background:#06120ecc;padding:16px;z-index:5}
+.win[hidden]{display:none}
+.card{max-width:380px;width:100%;background:var(--bg2);border:1px solid var(--gold);border-radius:22px;padding:26px;text-align:center;box-shadow:0 0 60px #f6c25533}
+.card h2{font-size:32px;line-height:1.05;margin:6px 0 6px}
+.card .big{font-size:48px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.card p{color:var(--mute);margin:6px 0 16px}
+.card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn.primary{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:600}
+.foot{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="h1"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="hr"><button class="lang" id="lang" aria-label="Sprache / Language"></button><div class="timer" id="timer" aria-live="off">0:00</div></div>
+  </header>
+
+  <div class="modes" role="group" aria-label="Mode">
+    <button id="m-daily" aria-pressed="true" data-t="today"></button>
+    <button id="m-5" aria-pressed="false" data-t="easy"></button>
+    <button id="m-6" aria-pressed="false" data-t="med"></button>
+    <button id="m-7" aria-pressed="false" data-t="hard"></button>
+  </div>
+
+  <div class="boardbox">
+    <div class="board" id="board" role="grid" aria-label="Spielfeld"></div>
+    <div class="loading" id="loading" hidden data-t="loading"></div>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="tools">
+    <button id="undo" data-t="undo"></button>
+    <button id="clear" data-t="clear"></button>
+    <button id="hint" data-t="hint"></button>
+    <button id="next" hidden data-t="next"></button>
+  </div>
+
+  <details class="rules" id="rules">
+    <summary data-t="how"></summary>
+    <ol data-h="rules"></ol>
+    <p data-t="howp"></p>
+  </details>
+  <p class="foot" data-t="foot"></p>
+</div>
+
+<div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="wint">
+  <div class="card">
+    <h2 id="wint" data-t="won"></h2>
+    <div class="big" id="wtime">0:00</div>
+    <p id="wtext"></p>
+    <div class="row">
+      <button class="btn primary" id="share" data-t="share"></button>
+      <button class="btn" id="wclose" data-t="close"></button>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".6" stop-color="#f6c255"/><stop offset="1" stop-color="#d98d1f"/></radialGradient>
+    <symbol id="lantern" viewBox="0 0 100 100">
+      <circle cx="50" cy="56" r="46" fill="#f6c255" opacity=".18"/>
+      <path d="M40 10h20l3 8H37z" fill="#5b4320"/>
+      <path d="M50 4v6" stroke="#5b4320" stroke-width="4" stroke-linecap="round"/>
+      <rect x="28" y="18" width="44" height="64" rx="16" fill="url(#lg)"/>
+      <path d="M33 26q-3 30 0 48" stroke="#fff8dc" stroke-width="4" fill="none" opacity=".7" stroke-linecap="round"/>
+      <rect x="34" y="82" width="32" height="8" rx="3" fill="#5b4320"/>
+    </symbol>
+    <symbol id="bush" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="86" rx="38" ry="7" fill="#00000055"/>
+      <circle cx="32" cy="60" r="22" fill="#2a6a3c"/>
+      <circle cx="68" cy="60" r="22" fill="#2a6a3c"/>
+      <circle cx="50" cy="42" r="26" fill="#3f8a52"/>
+      <circle cx="30" cy="62" r="16" fill="#3f8a52"/>
+      <circle cx="70" cy="64" r="16" fill="#357a47"/>
+      <circle cx="42" cy="32" r="9" fill="#5fae6c"/>
+      <circle cx="26" cy="54" r="5" fill="#5fae6c"/>
+      <circle cx="62" cy="46" r="3.5" fill="#e86a5a"/><circle cx="40" cy="58" r="3.5" fill="#e86a5a"/><circle cx="72" cy="62" r="3" fill="#e86a5a"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+const DIRS=[[-1,0],[1,0],[0,-1],[0,1]];
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function solve(N,lamps,givens,limit=2){
+  const L=[...lamps.keys()];
+  const isLamp=new Uint8Array(N*N);L.forEach(i=>isLamp[i]=1);
+  // options per lamp
+  const opts=L.map(li=>{
+    const r=Math.floor(li/N),c=li%N,n=lamps.get(li);
+    const maxes=DIRS.map(([dr,dc])=>{let k=0,rr=r+dr,cc=c+dc;while(rr>=0&&rr<N&&cc>=0&&cc<N&&!isLamp[rr*N+cc]&&!givens.has(rr*N+cc)){k++;rr+=dr;cc+=dc}return k});
+    const out=[];
+    for(let u=0;u<=maxes[0];u++)for(let d=0;d<=maxes[1];d++)for(let l=0;l<=maxes[2];l++){const rt=n-u-d-l;if(rt<0||rt>maxes[3])continue;
+      const lens=[u,d,l,rt],lit=[],hedge=[];let ok=true;
+      lens.forEach((k,di)=>{const[dr,dc]=DIRS[di];for(let s=1;s<=k;s++)lit.push((r+dr*s)*N+c+dc*s);const rr=r+dr*(k+1),cc=c+dc*(k+1);if(rr>=0&&rr<N&&cc>=0&&cc<N){const j=rr*N+cc;if(isLamp[j])ok=false;else hedge.push(j)}});
+      if(ok)out.push({lit,hedge})}
+    return out});
+  const order=L.map((_,i)=>i).sort((a,b)=>opts[a].length-opts[b].length);
+  const state=new Int8Array(N*N);// 0 unknown,1 lit,2 hedge
+  givens.forEach(g=>state[g]=2);
+  let count=0,first=null;
+  const adjHedge=j=>{const r=Math.floor(j/N),c=j%N;for(const[dr,dc]of DIRS){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&state[rr*N+cc]===2)return true}return false};
+  function rec(k){
+    if(count>=limit)return;
+    if(k===order.length){
+      // uncovered non-lamp cells become hedges; check non-adjacency
+      const H=[];for(let j=0;j<N*N;j++)if(!isLamp[j]&&state[j]!==1)H.push(j);
+      const hs=new Set(H);
+      for(const j of H){const r=Math.floor(j/N),c=j%N;if(c+1<N&&hs.has(j+1))return;if(r+1<N&&hs.has(j+N))return}
+      count++;if(!first)first=H;return}
+    for(const o of opts[order[k]]){
+      let ok=true;
+      for(const j of o.lit)if(state[j]!==0){ok=false;break}
+      if(!ok)continue;
+      for(const j of o.hedge)if(state[j]===1){ok=false;break}
+      if(!ok)continue;
+      const setL=[],setH=[];
+      for(const j of o.lit){state[j]=1;setL.push(j)}
+      for(const j of o.hedge)if(state[j]===0){if(adjHedge(j)){ok=false;break}state[j]=2;setH.push(j)}
+      if(ok)rec(k+1);
+      setL.forEach(j=>state[j]=0);setH.forEach(j=>state[j]=0);
+      if(count>=limit)return}
+  }
+  rec(0);return{count,first};
+}
+function generate3(N,seed){
+  const r=rng(seed);
+  const inb=(a,b)=>a>=0&&a<N&&b>=0&&b<N;
+  for(let attempt=0;attempt<200;attempt++){
+    const st=new Int8Array(N*N);const lamps=new Map();let steps=0;
+    const adjH=(j,extra)=>{const a=Math.floor(j/N),b=j%N;return DIRS.some(([dr,dc])=>{if(!inb(a+dr,b+dc))return false;const q=(a+dr)*N+b+dc;return st[q]===2||(extra&&extra.has(q))})};
+    function configs(y,must){ // random ray configs for lamp at y covering cell must (or any)
+      const a=Math.floor(y/N),b=y%N;const per=DIRS.map(([dr,dc])=>{let mx=0;while(inb(a+dr*(mx+1),b+dc*(mx+1))&&st[(a+dr*(mx+1))*N+b+dc*(mx+1)]===0)mx++;const v=[];for(let k=0;k<=mx;k++){const na=a+dr*(k+1),nb=b+dc*(k+1);if(!inb(na,nb)||st[na*N+nb]!==1)v.push(k)}return v});
+      let need=-1,needK=0;if(must!==y){const ma=Math.floor(must/N),mb=must%N;DIRS.forEach(([dr,dc],i)=>{const k=Math.max(Math.abs(ma-a),Math.abs(mb-b));if(a+dr*k===ma&&b+dc*k===mb){need=i;needK=k}})}
+      const out=[];
+      for(let t=0;t<8;t++){
+        const lens=per.map((v,i)=>{let vv=i===need?v.filter(k=>k>=needK):v;if(!vv.length)return null;const w=vv.map(k=>1+k*k);let p=r()*w.reduce((s,x)=>s+x,0);for(let q=0;q<vv.length;q++){p-=w[q];if(p<=0)return vv[q]}return vv[vv.length-1]});
+        if(lens.some(x=>x===null))return out;
+        const lit=[],hed=new Set();
+        lens.forEach((k,i)=>{const[dr,dc]=DIRS[i];for(let s=1;s<=k;s++)lit.push((a+dr*s)*N+b+dc*s);const na=a+dr*(k+1),nb=b+dc*(k+1);if(inb(na,nb)&&st[na*N+nb]===0)hed.add(na*N+nb)});
+        let ok=lit.length>=2;
+        for(const h of hed)if(adjH(h)){ok=false}
+        for(const h of hed){const ha=Math.floor(h/N),hb=h%N;for(const[dr,dc]of DIRS)if(inb(ha+dr,hb+dc)&&hed.has((ha+dr)*N+hb+dc))ok=false}
+        if(ok)out.push({y,lit,hed:[...hed]})}
+      return out}
+    function dfs(){
+      if(++steps>4000)return false;
+      let x=-1;for(let j=0;j<N*N;j++)if(st[j]===0){x=j;break}
+      if(x<0)return true;
+      const a=Math.floor(x/N),b=x%N;const moves=[];
+      // lamp candidates: x itself, free cells in its row/col run
+      const ys=[x];for(const[dr,dc]of DIRS){let s=1;while(inb(a+dr*s,b+dc*s)&&st[(a+dr*s)*N+b+dc*s]===0){ys.push((a+dr*s)*N+b+dc*s);s++}}
+      for(const y of ys)moves.push(...configs(y,x));
+      shuffle(moves,r);
+      if(!adjH(x))moves.splice(Math.floor(r()*Math.min(moves.length+1,3)),0,'H');
+      for(const m of moves){
+        if(m==='H'){st[x]=2;if(dfs())return true;st[x]=0;continue}
+        st[m.y]=1;lamps.set(m.y,m.lit.length);m.lit.forEach(j=>st[j]=1);m.hed.forEach(j=>st[j]=2);
+        if(dfs())return true;
+        st[m.y]=0;lamps.delete(m.y);m.lit.forEach(j=>st[j]=0);m.hed.forEach(j=>st[j]=0);
+        if(steps>4000)return false}
+      return false}
+    if(!dfs())continue;
+    const nL=lamps.size;if(nL<N-1||nL>N+3)continue;
+    const H=[];for(let j=0;j<N*N;j++)if(st[j]===2)H.push(j);
+    const givens=new Set();const hList=shuffle([...H],r);
+    let res=solve(N,lamps,givens);
+    while(res.count>1){const alt=new Set(res.first);let pick=hList.find(h=>!givens.has(h)&&!alt.has(h));if(pick===undefined)pick=hList.find(h=>!givens.has(h));if(pick===undefined)break;givens.add(pick);res=solve(N,lamps,givens)}
+    if(res.count!==1)continue;
+    if(givens.size>Math.ceil(H.length/3))continue;
+    return{N,lamps:[...lamps.entries()],givens:[...givens],solution:H.sort((a,b)=>a-b),attempt}
+  }
+  return null}
+const DIRS_SRC="const DIRS=[[-1,0],[1,0],[0,-1],[0,1]];";
+{
+const $=id=>document.getElementById(id);
+const EPOCH=Date.UTC(2026,10,28);
+const store={get(k){try{return JSON.parse(localStorage.getItem('lichtung:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('lichtung:'+k,JSON.stringify(v))}catch(e){}}};
+
+const T={
+de:{name:'Licht<span>ung</span>',plain:'Lichtung',today:'Heute',easy:'Leicht 5×5',med:'Mittel 6×6',hard:'Schwer 7×7',loading:'Die Lichtung wird angelegt …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',won:'Lichtung erhellt!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
+ rules:['Jede <b>Laterne</b> strahlt geradeaus nach oben, unten, links und rechts – bis zum Rand oder bis zu einer <b>Hecke</b>.','Die Zahl auf der Laterne sagt, wie viele Felder sie insgesamt beleuchtet.','Jedes Feld ohne Hecke muss von <b>genau einer</b> Laterne beleuchtet werden – nicht von keiner, nicht von zweien.','Laternen dürfen einander nicht anleuchten.','Hecken dürfen sich nicht seitlich berühren (über Eck ist erlaubt).'],
+ howp:'Tippe ein Feld an: einmal für eine Hecke, zweimal für einen Punkt („hier bestimmt keine Hecke“), dreimal zum Leeren. Jedes Rätsel hat genau eine Lösung – ganz ohne Raten.',
+ foot:'Ein neues Rätsel, erfunden für dich. Jeden Tag ein frisches Tagesrätsel.',
+ solved:'Gelöst – jedes Feld leuchtet genau einmal.',adj:'Zwei Hecken berühren sich seitlich.',dbl:n=>`${n} ${n===1?'Feld ist':'Felder sind'} doppelt beleuchtet.`,dark:n=>`${n} ${n===1?'Feld liegt':'Felder liegen'} noch im Dunkeln.`,
+ subD:(d,n)=>`Tagesrätsel #${d} · ${n}×${n}`,subP:n=>`Übung · ${n}×${n}`,fail:'Das hat nicht geklappt – bitte neu versuchen.',
+ winD:(d,s)=>`Tagesrätsel #${d} gelöst. Serie: ${s} ${s===1?'Tag':'Tage'}.`,winP:n=>`Übungsrätsel ${n}×${n} gelöst.`,hints:h=>` Hinweise: ${h}.`,nohint:' Ohne Hinweis!',
+ hintH:'Hier gehört eine Hecke hin.',hintX:'Diese Hecke war falsch – sie ist jetzt weg.',
+ shareD:(d,t,h)=>`Lichtung #${d} · ${t} · ${h?h+' Hinweis'+(h>1?'e':''):'ohne Hinweis'}`,shareP:(n,t)=>`Lichtung ${n}×${n} · ${t}`,
+ cell:(r,c,l)=>`Zeile ${r}, Spalte ${c}: ${l}`,lamp:(n,r,c,l)=>`Laterne ${n}, Zeile ${r}, Spalte ${c}, beleuchtet ${l}`,L:{h:'Hecke',p:'Punkt',d:'doppelt beleuchtet',l:'beleuchtet',k:'dunkel'},other:'EN'},
+en:{name:'Gl<span>ade</span>',plain:'Glade',today:'Today',easy:'Easy 5×5',med:'Medium 6×6',hard:'Hard 7×7',loading:'Clearing the glade …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',won:'Glade lit up!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
+ rules:['Each <b>lantern</b> shines straight up, down, left and right – until it reaches the edge or a <b>hedge</b>.','The number on a lantern is how many cells it lights in total.','Every cell without a hedge must be lit by <b>exactly one</b> lantern – not zero, not two.','Lanterns must not shine on each other.','Hedges may not touch side by side (corners are fine).'],
+ howp:'Tap a cell once for a hedge, twice for a dot (“definitely no hedge here”), three times to clear it. Every puzzle has exactly one solution – no guessing needed.',
+ foot:'A brand-new puzzle, made for you. A fresh daily puzzle every day.',
+ solved:'Solved – every cell is lit exactly once.',adj:'Two hedges are touching side by side.',dbl:n=>`${n} ${n===1?'cell is':'cells are'} lit twice.`,dark:n=>`${n} ${n===1?'cell is':'cells are'} still in the dark.`,
+ subD:(d,n)=>`Daily puzzle #${d} · ${n}×${n}`,subP:n=>`Practice · ${n}×${n}`,fail:'Something went wrong – please try again.',
+ winD:(d,s)=>`Daily puzzle #${d} solved. Streak: ${s} ${s===1?'day':'days'}.`,winP:n=>`Practice puzzle ${n}×${n} solved.`,hints:h=>` Hints: ${h}.`,nohint:' No hints!',
+ hintH:'A hedge belongs here.',hintX:'That hedge was wrong – it’s gone now.',
+ shareD:(d,t,h)=>`Glade #${d} · ${t} · ${h?h+' hint'+(h>1?'s':''):'no hints'}`,shareP:(n,t)=>`Glade ${n}×${n} · ${t}`,
+ cell:(r,c,l)=>`Row ${r}, column ${c}: ${l}`,lamp:(n,r,c,l)=>`Lantern ${n}, row ${r}, column ${c}, lighting ${l}`,L:{h:'hedge',p:'dot',d:'lit twice',l:'lit',k:'dark'},other:'DE'}};
+let lang=store.get('lang')||((navigator.language||'en').toLowerCase().startsWith('de')?'de':'en');
+let t=T[lang];
+function applyLang(){t=T[lang];document.documentElement.lang=lang;document.title=t.plain+(lang==='de'?' – tägliches Logikrätsel':' – daily logic puzzle');$('h1').innerHTML=t.name;$('lang').textContent=t.other;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t]);
+  document.querySelector('[data-h=rules]').innerHTML=t.rules.map(x=>`<li>${x}</li>`).join('');
+  if(P)setSub();if(P)render()}
+function setSub(){$('sub').textContent=mode==='daily'?t.subD(dayNo(),N):t.subP(N)}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayNo(){const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5)+1}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+let P=null,N=6,lampMap=new Map(),givens=new Set(),marks=[],hist=[],mode='daily',t0=0,elapsed=0,tick=null,done=false,hintsUsed=0;
+
+function evaluate(){
+  const hedges=new Set();marks.forEach((m,i)=>{if(m===1)hedges.add(i)});
+  const cnt=new Int8Array(N*N),dir=Array.from({length:N*N},()=>new Set()),info=new Map();
+  for(const[l,n]of lampMap){const a=Math.floor(l/N),b=l%N;let lit=0,hits=false;
+    DIRS.forEach(([dr,dc],di)=>{let s=1;while(true){const na=a+dr*s,nb=b+dc*s;if(na<0||na>=N||nb<0||nb>=N)break;const q=na*N+nb;if(hedges.has(q))break;if(lampMap.has(q)){hits=true;break}cnt[q]++;dir[q].add(di<2?'v':'h');lit++;s++}});
+    info.set(l,{lit,n,hits})}
+  const adj=new Set();for(const h of hedges){const a=Math.floor(h/N),b=h%N;if(b+1<N&&hedges.has(h+1)){adj.add(h);adj.add(h+1)}if(a+1<N&&hedges.has(h+N)){adj.add(h);adj.add(h+N)}}
+  let won=adj.size===0,dark=0,dbl=0;
+  for(const v of info.values())if(v.lit!==v.n||v.hits)won=false;
+  for(let j=0;j<N*N;j++)if(!lampMap.has(j)&&!hedges.has(j)){if(cnt[j]!==1)won=false;if(!cnt[j])dark++;if(cnt[j]>1)dbl++}
+  return{cnt,dir,info,adj,won,dark,dbl}
+}
+
+function render(){
+  const E=evaluate(),bd=$('board');
+  bd.style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
+  let html='';
+  for(let i=0;i<N*N;i++){
+    const r=Math.floor(i/N)+1,c=i%N+1;
+    if(lampMap.has(i)){const f=E.info.get(i);const cls=f.lit===f.n&&!f.hits?'ok':(f.lit>f.n||f.hits)?'over':'';
+      html+=`<div class="c lamp ${cls}" role="gridcell" aria-label="${t.lamp(f.n,r,c,f.lit)}"><svg><use href="#lantern"/></svg><span class="n">${f.n}</span></div>`;continue}
+    const m=marks[i],cl=['c'];let inner='';
+    if(m===1){cl.push('hedge');if(givens.has(i))cl.push('given');if(E.adj.has(i))cl.push('adj');inner='<svg><use href="#bush"/></svg>'}
+    else{if(E.cnt[i]===1)cl.push('lit');if(E.cnt[i]>1)cl.push('dbl');E.dir[i].forEach(d=>inner+=`<span class="beam ${d}"></span>`);if(m===2)inner+='<span class="dot"></span>'}
+    const lab=m===1?t.L.h:m===2?t.L.p:E.cnt[i]>1?t.L.d:E.cnt[i]?t.L.l:t.L.k;
+    html+=`<button class="${cl.join(' ')}" data-i="${i}" role="gridcell" aria-label="${t.cell(r,c,lab)}"></button>`.replace('></button>',`>${inner}</button>`)
+  }
+  bd.innerHTML=html;
+  const st=$('status');
+  if(done)st.textContent=t.solved;
+  else if(E.adj.size)st.textContent=t.adj;
+  else if(E.dbl)st.textContent=t.dbl(E.dbl);
+  else st.textContent=t.dark(E.dark);
+  if(E.won&&!done)win();
+}
+
+function startTimer(){clearInterval(tick);t0=Date.now()-elapsed*1000;tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);$('timer').textContent=fmt(elapsed);persist()},1000)}
+
+function persist(){if(mode==='daily'&&P)store.set('day-'+todayKey(),{marks,elapsed,done,hintsUsed})}
+
+function load(p,saved){
+  P=p;N=p.N;lampMap=new Map(p.lamps);givens=new Set(p.givens);
+  marks=new Array(N*N).fill(0);givens.forEach(g=>marks[g]=1);hist=[];done=false;hintsUsed=0;elapsed=0;
+  if(saved){marks=saved.marks;elapsed=saved.elapsed||0;done=!!saved.done;hintsUsed=saved.hintsUsed||0}
+  $('timer').textContent=fmt(elapsed);
+  $('next').hidden=mode==='daily';
+  setSub();
+  render();
+  if(!done)startTimer();else clearInterval(tick);
+}
+
+let worker=null;
+function makeWorker(){
+  const src=[DIRS_SRC,rng,shuffle,solve,generate3].map(f=>typeof f==='string'?f:f.toString()).join('\n')+'\nonmessage=e=>{const{N,seed}=e.data;postMessage(generate3(N,seed))}';
+  try{return new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(e){return null}
+}
+function gen(Nn,seed,cb){
+  $('loading').hidden=false;clearInterval(tick);
+  const finish=p=>{$('loading').hidden=true;if(!p){$('status').textContent=t.fail;return}cb(p)};
+  if(!worker)worker=makeWorker();
+  if(worker){worker.onmessage=e=>finish(e.data);worker.onerror=()=>{worker=null;setTimeout(()=>finish(generate3(Nn,seed)),30)};worker.postMessage({N:Nn,seed})}
+  else setTimeout(()=>finish(generate3(Nn,seed)),30);
+}
+
+function startDaily(){
+  mode='daily';setMode('m-daily');
+  const key=todayKey();const cached=store.get('puz-'+key);const saved=store.get('day-'+key);
+  if(cached){load(cached,saved);return}
+  gen(6,dayNo()*104729+17,p=>{store.set('puz-'+key,p);load(p,saved)});
+}
+function startPractice(n){mode='p'+n;setMode('m-'+n);gen(n,Math.floor(Math.random()*1e9),p=>load(p,null))}
+function setMode(id){document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.id===id))}
+
+function win(){
+  done=true;clearInterval(tick);persist();
+  let streak=store.get('streak')||{last:null,n:0,best:0};
+  if(mode==='daily'&&streak.last!==todayKey()){
+    const y=new Date();y.setDate(y.getDate()-1);const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    streak.n=streak.last===yk?streak.n+1:1;streak.last=todayKey();streak.best=Math.max(streak.best,streak.n);store.set('streak',streak)}
+  $('wtime').textContent=fmt(elapsed);
+  $('wtext').textContent=(mode==='daily'?t.winD(dayNo(),streak.n):t.winP(N))+(hintsUsed?t.hints(hintsUsed):t.nohint);
+  $('win').hidden=false;$('wclose').focus();render();
+}
+
+$('board').addEventListener('click',e=>{
+  const b=e.target.closest('button.c');if(!b||done)return;const i=+b.dataset.i;if(givens.has(i))return;
+  hist.push(marks.slice());marks[i]=(marks[i]+1)%3;persist();render();
+  const nb=$('board').querySelector(`[data-i="${i}"]`);if(nb)nb.focus();
+});
+$('board').addEventListener('keydown',e=>{
+  const b=e.target.closest('.c');if(!b)return;const i=+b.dataset.i;const mv={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[e.key];if(mv===undefined)return;
+  e.preventDefault();let j=i+mv;while(j>=0&&j<N*N&&lampMap.has(j))j+=mv;const t=$('board').querySelector(`[data-i="${j}"]`);if(t)t.focus();
+});
+$('undo').onclick=()=>{if(done||!hist.length)return;marks=hist.pop();persist();render()};
+$('clear').onclick=()=>{if(done)return;hist.push(marks.slice());marks=marks.map((m,i)=>givens.has(i)?1:0);persist();render()};
+$('hint').onclick=()=>{
+  if(done||!P)return;const sol=new Set(P.solution);let pick=-1;
+  for(let i=0;i<N*N;i++)if(!lampMap.has(i)&&marks[i]===1&&!sol.has(i)){pick=i;break}
+  if(pick<0){const cand=P.solution.filter(i=>marks[i]!==1);if(cand.length)pick=cand[Math.floor(Math.random()*cand.length)]}
+  if(pick<0)return;
+  hist.push(marks.slice());marks[pick]=sol.has(pick)?1:2;hintsUsed++;persist();render();
+  const el=$('board').querySelector(`[data-i="${pick}"]`);if(el)el.classList.add('hint');
+  $('status').textContent=sol.has(pick)?t.hintH:t.hintX;
+};
+$('next').onclick=()=>startPractice(N);
+$('m-daily').onclick=startDaily;[5,6,7].forEach(n=>$('m-'+n).onclick=()=>startPractice(n));
+$('wclose').onclick=()=>{$('win').hidden=true};
+$('win').addEventListener('click',e=>{if(e.target.id==='win')$('win').hidden=true});
+$('share').onclick=async()=>{
+  const txt=mode==='daily'?t.shareD(dayNo(),fmt(elapsed),hintsUsed):t.shareP(N,fmt(elapsed));
+  try{await navigator.clipboard.writeText(txt);$('share').textContent=t.copied}catch(e){$('share').textContent=txt}
+  setTimeout(()=>$('share').textContent=t.share,2500)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(tick);else if(P&&!done&&$('loading').hidden)startTimer()});
+if(!store.get('seenRules'))$('rules').open=true;store.set('seenRules',1);
+$('lang').onclick=()=>{lang=lang==='de'?'en':'de';store.set('lang',lang);applyLang()};
+applyLang();
+startDaily();
+}
+</script>
+</body>
+</html>
