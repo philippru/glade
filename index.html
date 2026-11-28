@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -114,6 +114,7 @@ button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
     <button id="clear" data-t="clear"></button>
     <button id="hint" data-t="hint"></button>
     <button id="next" hidden data-t="next"></button>
+    <button id="result" hidden data-t="result"></button>
   </div>
 
   <details class="rules" id="rules">
@@ -261,7 +262,7 @@ const EPOCH=Date.UTC(2026,10,28);
 const store={get(k){try{return JSON.parse(localStorage.getItem('lichtung:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('lichtung:'+k,JSON.stringify(v))}catch(e){}}};
 
 const T={
-de:{name:'Licht<span>ung</span>',plain:'Lichtung',today:'Heute',easy:'Leicht 5×5',med:'Mittel 6×6',hard:'Schwer 7×7',loading:'Die Lichtung wird angelegt …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',won:'Lichtung erhellt!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
+de:{name:'Licht<span>ung</span>',plain:'Lichtung',today:'Heute',easy:'Leicht 5×5',med:'Mittel 6×6',hard:'Schwer 7×7',loading:'Die Lichtung wird angelegt …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',result:'Ergebnis anzeigen',won:'Lichtung erhellt!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
  rules:['Jede <b>Laterne</b> strahlt geradeaus nach oben, unten, links und rechts – bis zum Rand oder bis zu einer <b>Hecke</b>.','Die Zahl auf der Laterne sagt, wie viele Felder sie insgesamt beleuchtet.','Jedes Feld ohne Hecke muss von <b>genau einer</b> Laterne beleuchtet werden – nicht von keiner, nicht von zweien.','Laternen dürfen einander nicht anleuchten.','Hecken dürfen sich nicht seitlich berühren (über Eck ist erlaubt).'],
  howp:'Tippe ein Feld an: einmal für eine Hecke, zweimal für einen Punkt („hier bestimmt keine Hecke“), dreimal zum Leeren. Jedes Rätsel hat genau eine Lösung – ganz ohne Raten.',
  foot:'Ein neues Rätsel, erfunden für dich. Jeden Tag ein frisches Tagesrätsel.',
@@ -271,7 +272,7 @@ de:{name:'Licht<span>ung</span>',plain:'Lichtung',today:'Heute',easy:'Leicht 5×
  hintH:'Hier gehört eine Hecke hin.',hintX:'Diese Hecke war falsch – sie ist jetzt weg.',
  shareD:(d,t,h)=>`Lichtung #${d} · ${t} · ${h?h+' Hinweis'+(h>1?'e':''):'ohne Hinweis'}`,shareP:(n,t)=>`Lichtung ${n}×${n} · ${t}`,
  cell:(r,c,l)=>`Zeile ${r}, Spalte ${c}: ${l}`,lamp:(n,r,c,l)=>`Laterne ${n}, Zeile ${r}, Spalte ${c}, beleuchtet ${l}`,L:{h:'Hecke',p:'Punkt',d:'doppelt beleuchtet',l:'beleuchtet',k:'dunkel'},other:'EN'},
-en:{name:'Gl<span>ade</span>',plain:'Glade',today:'Today',easy:'Easy 5×5',med:'Medium 6×6',hard:'Hard 7×7',loading:'Clearing the glade …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',won:'Glade lit up!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
+en:{name:'Gl<span>ade</span>',plain:'Glade',today:'Today',easy:'Easy 5×5',med:'Medium 6×6',hard:'Hard 7×7',loading:'Clearing the glade …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',result:'Show result',won:'Glade lit up!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
  rules:['Each <b>lantern</b> shines straight up, down, left and right – until it reaches the edge or a <b>hedge</b>.','The number on a lantern is how many cells it lights in total.','Every cell without a hedge must be lit by <b>exactly one</b> lantern – not zero, not two.','Lanterns must not shine on each other.','Hedges may not touch side by side (corners are fine).'],
  howp:'Tap a cell once for a hedge, twice for a dot (“definitely no hedge here”), three times to clear it. Every puzzle has exactly one solution – no guessing needed.',
  foot:'A brand-new puzzle, made for you. A fresh daily puzzle every day.',
@@ -340,6 +341,7 @@ function load(p,saved){
   if(saved){marks=saved.marks;elapsed=saved.elapsed||0;done=!!saved.done;hintsUsed=saved.hintsUsed||0}
   $('timer').textContent=fmt(elapsed);
   $('next').hidden=mode==='daily';
+  $('result').hidden=!done;
   setSub();
   render();
   if(!done)startTimer();else clearInterval(tick);
@@ -367,15 +369,18 @@ function startDaily(){
 function startPractice(n){mode='p'+n;setMode('m-'+n);gen(n,Math.floor(Math.random()*1e9),p=>load(p,null))}
 function setMode(id){document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.id===id))}
 
+function showWin(streakN){
+  const sk=store.get('streak')||{n:1};
+  $('wtime').textContent=fmt(elapsed);
+  $('wtext').textContent=(mode==='daily'?t.winD(dayNo(),sk.n||1):t.winP(N))+(hintsUsed?t.hints(hintsUsed):t.nohint);
+  $('share').textContent=t.share;$('win').hidden=false;$('wclose').focus()}
 function win(){
-  done=true;clearInterval(tick);persist();
+  done=true;$('result').hidden=false;clearInterval(tick);persist();
   let streak=store.get('streak')||{last:null,n:0,best:0};
   if(mode==='daily'&&streak.last!==todayKey()){
     const y=new Date();y.setDate(y.getDate()-1);const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
     streak.n=streak.last===yk?streak.n+1:1;streak.last=todayKey();streak.best=Math.max(streak.best,streak.n);store.set('streak',streak)}
-  $('wtime').textContent=fmt(elapsed);
-  $('wtext').textContent=(mode==='daily'?t.winD(dayNo(),streak.n):t.winP(N))+(hintsUsed?t.hints(hintsUsed):t.nohint);
-  $('win').hidden=false;$('wclose').focus();render();
+  showWin();render();
 }
 
 $('board').addEventListener('click',e=>{
@@ -399,12 +404,13 @@ $('hint').onclick=()=>{
   $('status').textContent=sol.has(pick)?t.hintH:t.hintX;
 };
 $('next').onclick=()=>startPractice(N);
+$('result').onclick=()=>showWin();
 $('m-daily').onclick=startDaily;[5,6,7].forEach(n=>$('m-'+n).onclick=()=>startPractice(n));
 $('wclose').onclick=()=>{$('win').hidden=true};
 $('win').addEventListener('click',e=>{if(e.target.id==='win')$('win').hidden=true});
 $('share').onclick=async()=>{
   const txt=mode==='daily'?t.shareD(dayNo(),fmt(elapsed),hintsUsed):t.shareP(N,fmt(elapsed));
-  try{await navigator.clipboard.writeText(txt);$('share').textContent=t.copied}catch(e){$('share').textContent=txt}
+  try{await navigator.clipboard.writeText(txt);$('share').textContent=t.copied}catch(e){$('wtext').textContent=txt}
   setTimeout(()=>$('share').textContent=t.share,2500)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(tick);else if(P&&!done&&$('loading').hidden)startTimer()});
 if(!store.get('seenRules'))$('rules').open=true;store.set('seenRules',1);
